@@ -35,7 +35,8 @@ case $STEP in
     $PY scripts/extract_v2.py --data data/v2 --model "$MODEL" --out "${OUT}_prefill" --mode query --cond IT T I \
         --bs 8 --device-map $DM --logits-only --prefill "The answer is" --print-prompt ;;
   probe)
-    $PY scripts/probe_v2.py --data data/v2 --feats "$OUT" --prefill-feats "${OUT}_prefill" --out "results/${TAG}_v2" ;;
+    $PY scripts/probe_v2.py --data data/v2 --feats "$OUT" --prefill-feats "${OUT}_prefill" \
+        --out "results/${TAG}_v2${OUT_SUFFIX:-}" --parts ${PARTS:-points dist query} ;;
 esac
 touch "logs/${TAG}_v2_${STEP}.ok"
 echo "== done $(date)"

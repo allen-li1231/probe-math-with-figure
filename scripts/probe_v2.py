@@ -87,8 +87,10 @@ def within_pair_r2(pred, y, prog, r, key):
 
 
 # ------------------------------------------------------------------ structural distance probe
-def distance_probe(H, pts, groups, rid, k=64, steps=400, n_splits=5):
-    """H: [R, Pmax, D] for one layer; pts: [R, Pmax, 2] canonical; returns per-render spearman + within-pair."""
+def distance_probe(H, pts, groups, rid, k=32, steps=1500, n_splits=5):
+    """H: [R, Pmax, D] for one layer; pts: [R, Pmax, 2] point coords in the IMAGE frame (one consistent
+    unit across renders; within a render the distance ordering equals the canonical one, since the
+    two frames differ by a similarity). Returns mean per-render Spearman + within-pair change corr."""
     from scipy.stats import spearmanr
     Rn, Pm, D = H.shape
     pairs = [(i, j) for i in range(Pm) for j in range(i + 1, Pm)]
@@ -105,7 +107,7 @@ def distance_probe(H, pts, groups, rid, k=64, steps=400, n_splits=5):
     for tr, te in GroupKFold(n_splits).split(np.zeros(Rn), groups=groups):
         torch.manual_seed(0)
         M = torch.nn.Parameter(torch.randn(D, k, device=DEV) / D ** 0.5)
-        opt = torch.optim.Adam([M], lr=1e-3)
+        opt = torch.optim.Adam([M], lr=3e-3)
         trt = torch.as_tensor(tr, device=DEV)
         for _ in range(steps):
             Z = Ht[trt] @ M
@@ -125,6 +127,35 @@ def distance_probe(H, pts, groups, rid, k=64, steps=400, n_splits=5):
         if m.sum() > 3 and dp.std() > 1e-9:
             wp.append(np.corrcoef(dp, dt)[0, 1])
     return float(np.nanmean(rho)), float(np.nanmean(wp)) if wp else 0.0
+
+
+# ------------------------------------------------------------------ composition control
+def mlp_cv(X, y, groups, n_splits=5, hidden=256, epochs=300, wd=1e-3, seed=0):
+    """Small MLP with GroupKFold; returns out-of-fold logits."""
+    X = torch.as_tensor(X, dtype=torch.float32, device=DEV)
+    yt = torch.as_tensor(y, dtype=torch.float32, device=DEV)
+    s = np.zeros(len(y))
+    for tr, te in GroupKFold(n_splits).split(np.zeros(len(y)), groups=groups):
+        torch.manual_seed(seed)
+        tr_t, te_t = torch.as_tensor(tr, device=DEV), torch.as_tensor(te, device=DEV)
+        mu, sd = X[tr_t].mean(0), X[tr_t].std(0) + 1e-4
+        net = torch.nn.Sequential(torch.nn.Linear(X.shape[1], hidden), torch.nn.GELU(),
+                                  torch.nn.Linear(hidden, hidden), torch.nn.GELU(),
+                                  torch.nn.Linear(hidden, 1)).to(DEV)
+        opt = torch.optim.AdamW(net.parameters(), lr=1e-3, weight_decay=wd)
+        Xtr = (X[tr_t] - mu) / sd
+        for _ in range(epochs):
+            for idx in torch.randperm(len(tr), device=DEV).split(1024):
+                loss = torch.nn.functional.binary_cross_entropy_with_logits(net(Xtr[idx]).squeeze(-1), yt[tr_t][idx])
+                opt.zero_grad(); loss.backward(); opt.step()
+        with torch.no_grad():
+            s[te] = net((X[te_t] - mu) / sd).squeeze(-1).cpu().numpy()
+    return s
+
+
+def item_points(it):
+    a = it["args"]
+    return [a[0], a[1]] if it["ftype"] in ("left", "above") else list(a)
 
 
 # ------------------------------------------------------------------ main
@@ -179,10 +210,10 @@ def main():
                     rec = {"target": tname, "source": sname, "layer": l, "r2": r2(pr, Y[sel]),
                            "r2_within": w[0], "corr_within": w[1]}
                     if tname == "can":  # split by whether the position is fixed by the text
-                        for fx in (True, False):
+                        for fx in (True, False):  # text-fixed positions have ~0 variance: use RMSE
                             m = fixed[sel] == fx
                             if m.sum() > 20:
-                                rec[f"r2_textfixed_{fx}"] = r2(pr[m], Y[sel][m])
+                                rec[f"rmse_textfixed_{fx}"] = float(np.sqrt(((pr[m] - Y[sel][m]) ** 2).sum(1).mean()))
                     recs.append(rec)
                     print(f"[P1/P2 {tname}] {sname:9s} L{l:2d} r2 {rec['r2']:.3f} within {w[0]:.3f} (corr {w[1]:.3f})", flush=True)
         df = pd.DataFrame(recs)
@@ -195,7 +226,7 @@ def main():
         Pm = max(len(r["labels"]) for r in renders)
         pts = np.full((Rn, Pm, 2), np.nan)
         for r in renders:
-            for b, v in r["points_can"].items():
+            for b, v in r["points"].items():
                 pts[r["render_id"], POINT_ORDER.index(b)] = v
         groups = np.array([Rd[i]["prog_id"] for i in range(Rn)])
         recs = []
@@ -273,6 +304,56 @@ def main():
             summary["query"][c] = {"probe_best": d.sort_values("acc").iloc[-1].to_dict(),
                                    **{rd: df[(df.cond == c) & (df.readout == rd)].iloc[0].to_dict()
                                       for rd in ("first_token", "prefill") if ((df.cond == c) & (df.readout == rd)).any()}}
+
+    if "compose" in args.parts:
+        # Is the relation *computable* from what the model encodes about each point?
+        # MLP on image-patch states of the 2-4 queried points (role-ordered, zero-padded),
+        # vs the same MLP on the true image coordinates (ceiling).
+        y = np.array([it["label"] for it in items])
+        cls = np.array([it["cls"] for it in items])
+        groups = np.array([it["prog_id"] for it in items])
+        slots = 4
+        coords = np.zeros((len(items), slots * 3), np.float32)
+        for n, it in enumerate(items):
+            for j, p_ in enumerate(item_points(it)):
+                coords[n, 3 * j: 3 * j + 2] = Rd[it["render_id"]]["points"][p_]
+                coords[n, 3 * j + 2] = 1
+        # one-hot of question type so one MLP serves all classes
+        types = sorted({it["ftype"] for it in items})
+        onehot = np.array([[it["ftype"] == t for t in types] for it in items], np.float32)
+        recs = []
+
+        def report(name, sc, layer=-1):
+            pred = (sc > 0).astype(int)
+            rec = {"source": name, "layer": layer, "acc": float((pred == y).mean())}
+            for c in np.unique(cls):
+                m = cls == c
+                rec[f"acc_{c}"] = float((pred[m] == y[m]).mean())
+            recs.append(rec)
+            print(f"[compose] {name:14s} L{layer:3d} acc {rec['acc']:.3f} fixed {rec.get('acc_rel_fixed', 0):.3f} "
+                  f"diag {rec.get('acc_rel_diag', 0):.3f} abs {rec.get('acc_abs', 0):.3f}", flush=True)
+
+        report("true_coords", mlp_cv(np.concatenate([coords, onehot], 1), y, groups))
+        # two-stage: linearly decode each point's (x, y) from the model's states (cross-fitted by
+        # program, as in P1), then ask the same MLP to compute the relation from decoded positions
+        prow = {(a, b): n for n, (a, b) in enumerate(rows)}
+        for sname in ("patch", "names_IT"):
+            if sname not in sources:
+                continue
+            F = sources[sname]
+            for li, l in enumerate(layers):
+                if l not in (0, 4, 8, 16, 24, 32):
+                    continue
+                X = np.asarray(F[rid, kidx, li, :], dtype=np.float32)
+                dec = ridge_cv_predict(X, img, prog)  # [rows, 2] out-of-fold decoded positions
+                C = np.zeros_like(coords)
+                for n, it in enumerate(items):
+                    for j, p_ in enumerate(item_points(it)):
+                        C[n, 3 * j: 3 * j + 2] = dec[prow[(it["render_id"], p_)]]
+                        C[n, 3 * j + 2] = 1
+                report(f"decoded_{sname}", mlp_cv(np.concatenate([C, onehot], 1), y, groups), l)
+        pd.DataFrame(recs).to_csv(os.path.join(args.out, "compose.csv"), index=False)
+        summary["compose"] = recs
 
     json.dump(summary, open(os.path.join(args.out, "summary.json"), "w"), indent=1, default=float)
 
