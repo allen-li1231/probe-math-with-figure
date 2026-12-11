@@ -35,8 +35,10 @@ L2 logistic regression per layer, 5-fold GroupKFold by figure; shuffled-label co
 TF-IDF and symbolic-shortcut baselines on the same folds; breakdown by subgroup and relation type.
 
 ## Models
-Qwen3.5-9B (32 layers, d=4096) first; Qwen3.6-27B (64 layers, d=5120) to check scale.
-Both `Qwen3_5ForConditionalGeneration` from the shared HF cache on Zaratan.
+Small models only for now (27B is too large for the available GPUs).
+Qwen3.5-9B (32 layers, d=4096) first, then a size sweep over Qwen3.5-4B / 2B / 0.8B —
+all `Qwen3_5ForConditionalGeneration` (native vision encoder), so the pipeline is unchanged.
+9B runs split over 2× RTX A5000 on Nexus; ≤4B fits on a single GPU (`--device-map cuda`).
 
 ## Phase 2 (after phase 1 numbers)
 - Steering: add probe direction at best layer, measure Yes/No flips vs random directions (C1 causal half).
