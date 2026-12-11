@@ -1,0 +1,41 @@
+#!/bin/bash
+# Dataset v2 steps on Nexus. Choose resources on the command line, e.g.
+#   STEP=extract sbatch --qos=medium --gres=gpu:rtxa5000:2 -c 8 --mem=64G slurm/nexus_v2.sbatch
+#   STEP=prefill sbatch --gres=gpu:rtxa5000:1 slurm/nexus_v2.sbatch
+#   STEP=probe   sbatch --gres=gpu:rtxa5000:1 --dependency=afterok:A:B slurm/nexus_v2.sbatch
+#SBATCH -J geovlm_v2
+#SBATCH -p class
+#SBATCH -A class
+#SBATCH --qos=default
+#SBATCH -c 4
+#SBATCH --mem=32G
+#SBATCH -t 1-00:00:00
+#SBATCH -o logs/v2_%x_%j.log
+set -euo pipefail
+source slurm/nexus_env.sh
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+TAG=${TAG:-qwen35_9b}
+STEP=${STEP:?set STEP=extract|prefill|probe}
+NEED_MB=${NEED_MB:-20000}
+cd "$ROOT"
+echo "== $(date) $(hostname) job $SLURM_JOB_ID step=$STEP gpus=${CUDA_VISIBLE_DEVICES:-none}"
+nvidia-smi --query-gpu=index,name,memory.used,memory.total,utilization.gpu --format=csv
+bad=$(nvidia-smi --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits |
+      awk -F', *' -v need="$NEED_MB" '($3-$2)<need || $4>30 {print $1}')
+if [ -n "$bad" ]; then echo "!! GPU(s) $bad busy; not starting"; exit 3; fi
+NG=$(nvidia-smi -L | wc -l); DM=cuda; [ "$NG" -gt 1 ] && DM=auto
+OUT=feats/${TAG}_v2
+case $STEP in
+  extract)
+    $PY scripts/extract_v2.py --data data/v2 --model "$MODEL" --out "$OUT" --mode scene --cond IT T \
+        --bs 8 --device-map $DM --print-prompt
+    $PY scripts/extract_v2.py --data data/v2 --model "$MODEL" --out "$OUT" --mode query --cond IT T I \
+        --bs 8 --device-map $DM --print-prompt ;;
+  prefill)
+    $PY scripts/extract_v2.py --data data/v2 --model "$MODEL" --out "${OUT}_prefill" --mode query --cond IT T I \
+        --bs 8 --device-map $DM --logits-only --prefill "The answer is" --print-prompt ;;
+  probe)
+    $PY scripts/probe_v2.py --data data/v2 --feats "$OUT" --prefill-feats "${OUT}_prefill" --out "results/${TAG}_v2" ;;
+esac
+touch "logs/${TAG}_v2_${STEP}.ok"
+echo "== done $(date)"
