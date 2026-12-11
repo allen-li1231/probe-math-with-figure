@@ -1,0 +1,41 @@
+{
+ "IT": {
+  "first_token": {
+   "acc": 0.5112073357106469,
+   "auc": 0.3967628932846382,
+   "acc_derived_alias": 0.9967298888162197,
+   "acc_derived_deep": 0.9982517482517482,
+   "acc_false_near": 0.01967880570006786,
+   "acc_false_random": 0.03814713896457766,
+   "acc_stated": 0.9993333333333333,
+   "acc_rel_col": 0.5244019138755981,
+   "auc_rel_col": 0.47821880067208145,
+   "acc_rel_cyc": 0.37320574162679426,
+   "auc_rel_cyc": 0.36140879177903396,
+   "acc_rel_eqlen": 0.5097894347986701,
+   "auc_rel_eqlen": 0.4294658132022058,
+   "acc_rel_par": 0.4859855334538879,
+   "auc_rel_par": 0.37714265841843414,
+   "acc_rel_perp": 0.5585392051557465,
+   "auc_rel_perp": 0.35895718724784176,
+   "auc_deep_vs_false": 0.4882392145127754,
+   "acc_calibrated": 0.5230089998301919,
+   "yes_no_mass": 0.07519014179706573,
+   "top_is_yes_no": 0.03829172998666763,
+   "frac_yes": 0.9869247750042452
+  },
+  "generate": {
+   "n": 300,
+   "parse_rate": 1.0,
+   "truncated": 0.43333333333333335,
+   "mean_tokens": 2680.81,
+   "acc_parsed": 0.85,
+   "acc_strict": 0.85,
+   "acc_derived_alias": 0.9714285714285714,
+   "acc_derived_deep": 0.8688524590163934,
+   "acc_false_near": 0.7589285714285714,
+   "acc_false_random": 0.8085106382978723,
+   "acc_stated": 1.0
+  }
+ }
+}
