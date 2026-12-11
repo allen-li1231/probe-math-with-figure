@@ -117,6 +117,41 @@ def metrics(score, y, sub, rel, thr=0.0):
     return out
 
 
+def cv_threshold_acc(score, y, groups, n_splits=5):
+    """Accuracy when the decision threshold is fit on training folds (removes yes/no bias)."""
+    pred = np.zeros(len(y), dtype=int)
+    for tr, te in GroupKFold(n_splits).split(score, y, groups):
+        cand = np.unique(np.quantile(score[tr], np.linspace(0.01, 0.99, 99)))
+        accs = [((score[tr] > c).astype(int) == y[tr]).mean() for c in cand]
+        pred[te] = (score[te] > cand[int(np.argmax(accs))]).astype(int)
+    return float((pred == y).mean())
+
+
+def behaviour_metrics(lg, y, sub, rel, groups):
+    beh = lg[:, 0] - lg[:, 1]
+    bm = metrics(beh, y, sub, rel)
+    bm["acc_calibrated"] = cv_threshold_acc(beh, y, groups)
+    bm["yes_no_mass"] = float(lg[:, 2].mean())
+    bm["top_is_yes_no"] = float(lg[:, 3].mean())
+    bm["frac_yes"] = float((beh > 0).mean())
+    return bm
+
+
+def generation_metrics(path):
+    rows = [json.loads(l) for l in open(path)]
+    df = pd.DataFrame(rows)
+    parsed = df[df["answer"].notna()]
+    out = {"n": len(df), "parse_rate": float(len(parsed) / max(1, len(df))),
+           "truncated": float(df["truncated"].mean()), "mean_tokens": float(df["n_tokens"].mean()),
+           "acc_parsed": float(parsed["correct"].mean()) if len(parsed) else float("nan"),
+           # unparsed counted wrong
+           "acc_strict": float(df["correct"].fillna(0).mean())}
+    df["sub"] = [subgroup(r) for r in rows]
+    for g, d in df.groupby("sub"):
+        out[f"acc_{g}"] = float(d["correct"].fillna(0).mean())
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
@@ -126,6 +161,8 @@ def main():
     ap.add_argument("--wd", type=float, default=1e-2)
     ap.add_argument("--layer-stride", type=int, default=1)
     ap.add_argument("--no-control", action="store_true")
+    ap.add_argument("--prefill-feats", default=None, help='extract.py --logits-only run with --prefill "The answer is"')
+    ap.add_argument("--gen-dir", default=None, help="generate.py output dir")
     args = ap.parse_args()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     os.makedirs(args.out, exist_ok=True)
@@ -173,10 +210,15 @@ def main():
 
         # ---- behaviour
         lg = np.load(os.path.join(cdir, "logits.npy"))[keep]
-        beh = lg[:, 0] - lg[:, 1]
-        bm = metrics(beh, y, sub, rel)
-        bm["yes_no_mass"] = float(lg[:, 2].mean())
-        bm["frac_yes"] = float((beh > 0).mean())
+        bm = behaviour_metrics(lg, y, sub, rel, groups)
+        extra = {}
+        if args.prefill_feats and os.path.exists(os.path.join(args.prefill_feats, cond, "done.npy")):
+            pd_done = np.load(os.path.join(args.prefill_feats, cond, "done.npy"))
+            if pd_done[keep].all():
+                plg = np.load(os.path.join(args.prefill_feats, cond, "logits.npy"))[keep]
+                extra["behaviour_prefill"] = behaviour_metrics(plg, y, sub, rel, groups)
+        if args.gen_dir and os.path.exists(os.path.join(args.gen_dir, f"gen_{cond}.jsonl")):
+            extra["behaviour_generate"] = generation_metrics(os.path.join(args.gen_dir, f"gen_{cond}.jsonl"))
 
         # ---- probes per layer
         feats = np.load(os.path.join(cdir, "last.npy"), mmap_mode="r")
@@ -204,8 +246,11 @@ def main():
         df = pd.DataFrame(rows)
         df.to_csv(os.path.join(args.out, f"{cond}_layers.csv"), index=False)
         best = df.loc[df["acc"].idxmax()].to_dict()
-        summary[cond] = {"n": len(items), "behaviour": bm, "best_layer": best}
-        print(f"[{cond}] behaviour acc {bm['acc']:.3f} auc {bm['auc']:.3f} | best probe "
+        summary[cond] = {"n": len(items), "behaviour": bm, **extra, "best_layer": best}
+        for k, v in extra.items():
+            print(f"[{cond}] {k}: " + json.dumps({kk: round(vv, 3) for kk, vv in v.items()
+                                                    if isinstance(vv, float) and not kk.startswith(("acc_rel", "auc_rel"))}), flush=True)
+        print(f"[{cond}] behaviour acc {bm['acc']:.3f} (calibrated {bm['acc_calibrated']:.3f}) auc {bm['auc']:.3f} | best probe "
               f"L{int(best['layer'])} acc {best['acc']:.3f} auc {best['auc']:.3f}", flush=True)
 
     json.dump(summary, open(os.path.join(args.out, "summary.json"), "w"), indent=1)
