@@ -28,8 +28,8 @@ if [ "$MODE" = prefill ]; then
   $PY scripts/extract.py --data "$DATA" --model "$MODEL" --out "feats/${TAG}_prefill" --cond IT T I \
       --bs 8 --logits-only --prefill "The answer is" --print-prompt
 else
-  $PY scripts/generate.py --data "$DATA" --model "$MODEL" --out "feats/${TAG}_gen" --cond IT T I \
-      --n "${GEN_N:-300}" --bs 8 --max-new 1536
+  $PY scripts/generate.py --data "$DATA" --model "$MODEL" --out "feats/${TAG}_gen${GEN_SUFFIX:-}" \
+      --cond ${GEN_COND:-IT T I} --n "${GEN_N:-300}" --bs "${GEN_BS:-8}" --max-new "${GEN_MAX:-1536}"
 fi
-touch "logs/${TAG}_${MODE}.ok"
+touch "logs/${TAG}_${MODE}${GEN_SUFFIX:-}.ok"
 echo "== done $(date)"
