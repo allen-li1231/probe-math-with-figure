@@ -178,6 +178,7 @@ def _noncol(P, a, b, c, min_deg=15):
 def c_midpoint(cfg, rng, X):
     a, b = rng.choice(cfg.labels(), 2, replace=False)
     cfg.P[X] = (cfg.P[a] + cfg.P[b]) / 2
+    cfg._args = (a, b)
     cfg.sentences.append(f"{X} is the midpoint of segment {a}{b}.")
     cfg.state("col", (a, X, b))
     cfg.state("eqlen", ((a, X), (X, b)))
@@ -191,6 +192,7 @@ def c_foot(cfg, rng, X):
         if not _noncol(cfg.P, p, q, r):
             continue
         cfg.P[X] = foot(cfg.P[p], cfg.P[q], cfg.P[r])
+        cfg._args = (p, q, r)
         cfg.sentences.append(f"{X} is the foot of the perpendicular from {p} to line {q}{r}.")
         cfg.state("perp", ((p, X), (q, r)))
         cfg.state("col", (q, X, r))
@@ -207,6 +209,7 @@ def c_circumcenter(cfg, rng, X):
             continue
         ctr, _ = circumcircle(cfg.P[p], cfg.P[q], cfg.P[r])
         cfg.P[X] = ctr
+        cfg._args = (p, q, r)
         cfg.sentences.append(f"{X} is the center of the circle passing through {p}, {q}, and {r}.")
         for u, v in itertools.combinations((p, q, r), 2):
             cfg.state("eqlen", ((X, u), (X, v)))
@@ -224,6 +227,7 @@ def c_orthocenter(cfg, rng, X):
         if h is None:
             continue
         cfg.P[X] = h
+        cfg._args = (p, q, r)
         cfg.sentences.append(f"{X} is the orthocenter of triangle {p}{q}{r}.")
         cfg.state("perp", ((p, X), (q, r)))
         cfg.state("perp", ((q, X), (p, r)))
@@ -237,6 +241,7 @@ def c_orthocenter(cfg, rng, X):
 def c_reflect_point(cfg, rng, X):
     p, q = rng.choice(cfg.labels(), 2, replace=False)
     cfg.P[X] = 2 * cfg.P[q] - cfg.P[p]
+    cfg._args = (p, q)
     cfg.sentences.append(f"{X} is the reflection of {p} across point {q}.")
     cfg.state("col", (p, q, X))
     cfg.state("eqlen", ((p, q), (q, X)))
@@ -250,6 +255,7 @@ def c_reflect_line(cfg, rng, X):
         if not _noncol(cfg.P, p, q, r):
             continue
         cfg.P[X] = reflect_line(cfg.P[p], cfg.P[q], cfg.P[r])
+        cfg._args = (p, q, r)
         cfg.sentences.append(f"{X} is the reflection of {p} across line {q}{r}.")
         cfg.state("perp", ((p, X), (q, r)))
         cfg.state("eqlen", ((q, p), (q, X)))
@@ -266,6 +272,7 @@ def c_parallelogram(cfg, rng, X):
         if not _noncol(cfg.P, p, q, r, 20):
             continue
         cfg.P[X] = cfg.P[p] + cfg.P[r] - cfg.P[q]
+        cfg._args = (p, q, r)
         cfg.sentences.append(f"{X} is the point such that {p}{q}{r}{X} is a parallelogram.")
         cfg.state("par", ((p, q), (r, X)))
         cfg.state("par", ((q, r), (p, X)))
@@ -288,6 +295,7 @@ def c_intersect(cfg, rng, X):
         if x is None or np.abs(x).max() > 2.5:
             continue
         cfg.P[X] = x
+        cfg._args = (p, q, r, s)
         cfg.sentences.append(f"{X} is the intersection of lines {p}{q} and {r}{s}.")
         cfg.state("col", (p, q, X))
         cfg.state("col", (r, s, X))
@@ -309,6 +317,7 @@ def c_parallel_meet(cfg, rng, X):
         if x is None or np.abs(x).max() > 2.5:
             continue
         cfg.P[X] = x
+        cfg._args = (p, q, r, s, t)
         cfg.sentences.append(f"The line through {p} parallel to {q}{r} meets line {s}{t} at {X}.")
         cfg.state("par", ((p, X), (q, r)))
         cfg.state("col", (s, t, X))
@@ -336,6 +345,7 @@ def c_circle_second(cfg, rng, X):
         if abs(t) < 0.15 or np.abs(x).max() > 2.5:
             continue
         cfg.P[X] = x
+        cfg._args = (u, v, w, q)
         cfg.sentences.append(f"Line {u}{q} meets the circle through {u}, {v}, and {w} again at {X}.")
         cfg.state("cyc", (u, v, w, X))
         cfg.state("col", (u, q, X))
@@ -388,7 +398,7 @@ def random_config(rng, n_steps=(3, 5), max_tries=200):
                           [set(g) for g in cfg.lines], set(cfg.segments), list(cfg.circles))
                 if CONSTRUCTIONS[name](cfg, rng, X) and _well_spread(cfg.P):
                     cfg.origin[X] = name
-                    cfg.steps.append((name, X))
+                    cfg.steps.append((name, X, tuple(str(v) for v in cfg._args)))
                     break
                 # roll back partial step
                 cfg.P, cfg.sentences, cfg.stated, cfg.lines, cfg.segments, cfg.circles = before
