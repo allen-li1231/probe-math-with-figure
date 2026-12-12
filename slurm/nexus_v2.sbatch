@@ -40,9 +40,12 @@ case $STEP in
     cp "feats/${TAG}_blank/blank_patch.csv" "results/${TAG}_v2_fix/"
     $PY scripts/v2_by_type.py --data data/v2 --feats "$OUT" --prefill "${OUT}_prefill" \
         --out "results/${TAG}_v2_fix/behaviour_by_type.csv" ;;
+  think)
+    $PY scripts/generate_v2.py --data data/v2 --model "$MODEL" --out "feats/${TAG}_v2_think" \
+        --shard "${SHARD:?}" --nshards "${NSHARDS:-4}" --bs "${GEN_BS:-8}" --max-new "${GEN_MAX:-6144}" ;;
   probe)
     $PY scripts/probe_v2.py --data data/v2 --feats "$OUT" --prefill-feats "${OUT}_prefill" \
         --out "results/${TAG}_v2${OUT_SUFFIX:-}" --parts ${PARTS:-points dist query} ;;
 esac
-touch "logs/${TAG}_v2_${STEP}.ok"
+touch "logs/${TAG}_v2_${STEP}${SHARD:-}.ok"
 echo "== done $(date)"
