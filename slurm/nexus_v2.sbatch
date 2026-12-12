@@ -34,6 +34,12 @@ case $STEP in
   prefill)
     $PY scripts/extract_v2.py --data data/v2 --model "$MODEL" --out "${OUT}_prefill" --mode query --cond IT T I \
         --bs 8 --device-map $DM --logits-only --prefill "The answer is" --print-prompt ;;
+  blank)
+    $PY scripts/blank_patch.py --data data/v2 --model "$MODEL" --out "feats/${TAG}_blank" --n "${BLANK_N:-400}"
+    mkdir -p "results/${TAG}_v2_fix"
+    cp "feats/${TAG}_blank/blank_patch.csv" "results/${TAG}_v2_fix/"
+    $PY scripts/v2_by_type.py --data data/v2 --feats "$OUT" --prefill "${OUT}_prefill" \
+        --out "results/${TAG}_v2_fix/behaviour_by_type.csv" ;;
   probe)
     $PY scripts/probe_v2.py --data data/v2 --feats "$OUT" --prefill-feats "${OUT}_prefill" \
         --out "results/${TAG}_v2${OUT_SUFFIX:-}" --parts ${PARTS:-points dist query} ;;
