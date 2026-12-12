@@ -9,4 +9,4 @@
 #SBATCH -t 08:00:00
 #SBATCH -o logs/pilot.log
 cd "$HOME/scratch/geo-vlm-probing"
-bash slurm/run_pilot.sh
+bash slurm/zaratan/run_pilot.sh

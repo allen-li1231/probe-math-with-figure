@@ -21,5 +21,5 @@ else
   GRES=(--gres=gpu:a100:1)
 fi
 echo "$(date '+%F %T') launching pilot (gres: ${GRES[*]:-inherit})"
-srun --jobid="$JOB" --overlap -n1 -N1 "${GRES[@]}" bash slurm/run_pilot.sh > logs/pilot.log 2>&1
+srun --jobid="$JOB" --overlap -n1 -N1 "${GRES[@]}" bash slurm/zaratan/run_pilot.sh > logs/pilot.log 2>&1
 echo "$(date '+%F %T') pilot exited rc=$?"
