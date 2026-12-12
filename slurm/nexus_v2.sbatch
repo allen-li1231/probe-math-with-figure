@@ -20,9 +20,14 @@ NEED_MB=${NEED_MB:-20000}
 cd "$ROOT"
 echo "== $(date) $(hostname) job $SLURM_JOB_ID step=$STEP gpus=${CUDA_VISIBLE_DEVICES:-none}"
 nvidia-smi --query-gpu=index,name,memory.used,memory.total,utilization.gpu --format=csv
-bad=$(nvidia-smi --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits |
-      awk -F', *' -v need="$NEED_MB" '($3-$2)<need || $4>30 {print $1}')
-if [ -n "$bad" ]; then echo "!! GPU(s) $bad busy; not starting"; exit 3; fi
+# re-sample a few times: utilisation right after allocation can read a stale 100 % on an idle GPU
+for try in 1 2 3 4 5 6; do
+  bad=$(nvidia-smi --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits |
+        awk -F', *' -v need="$NEED_MB" '($3-$2)<need || $4>30 {print $1}')
+  [ -z "$bad" ] && break
+  echo "GPU(s) $bad look busy (try $try/6); re-checking in 10 s"; sleep 10
+done
+if [ -n "$bad" ]; then nvidia-smi; echo "!! GPU(s) $bad busy; not starting"; exit 3; fi
 NG=$(nvidia-smi -L | wc -l); DM=cuda; [ "$NG" -gt 1 ] && DM=auto
 OUT=feats/${TAG}_v2
 case $STEP in

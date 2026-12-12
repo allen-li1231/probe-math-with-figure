@@ -28,8 +28,15 @@ Curated copies of small outputs (Qwen3.5-9B). Large features stay on the cluster
 | `summary.json` | summary of the run (its `dist` entry is the unreliable P3 probe) |
 
 ## 03_v2_reasoning — topic 3 ([doc](../docs/04_reasoning_v2.md))
-Filled when the thinking-mode run completes: `by_cond_cls*.csv`, `pairs.csv`, `help_diffs.csv`,
-`think_vs_direct.csv`, `natural_vs_forced.csv`, `strategy_tags.csv`.
+| File | Content |
+|---|---|
+| `by_cond_cls.csv`, `by_cond_cls_type.csv` | accuracy, finish rate, thinking length, Yes-rate, forced share, strategy-tag rates |
+| `pairs.csv` | both-renders-correct and same-answer rates per condition × class |
+| `help_diffs.csv` | text help (IT−I) and image help (IT−T, I−T) with bootstrap CIs, overall and per type |
+| `think_vs_direct.csv` | thinking vs direct (first-token / forced) accuracy on the same items |
+| `natural_vs_forced.csv` | accuracy of naturally finished vs budget-forced chains |
+| `strategy_tags.csv` | tag frequency and accuracy with/without each tag |
+| `gen_final.jsonl.gz` | all 1,408 generations: thinking text, natural answer, forced answer/margin |
 
 ## superseded
 Outputs kept for transparency, **not** used for conclusions: first v2 point-probe run (meaningless R²

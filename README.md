@@ -15,7 +15,7 @@ encoder). All data is synthetic, so every probe target has exact ground truth.
 | Does reasoning help? | Yes — free reasoning reaches 0.85 (above the 0.79 probe), mostly by **coordinate bashing**, almost never by looking at the figure | [02](docs/02_pilot_decodability.md) |
 | Does it know *where* points are drawn (absolute)? | Yes — image position is in the vision encoder's added 2D position embedding (readable even from **blank** patches, R² 0.93), and each point's **name in the text** is bound to its drawn position (R² 0.85, follows the picture) | [03](docs/03_relative_vs_absolute.md) |
 | Does it know relative geometry only the picture decides (longer / same side / acute)? | No when answering directly: final-token probe at chance with text present (0.54), answers at chance by type — although the relation is computable from the model's own decoded positions (0.92). Adding text **suppresses** picture use (0.64 → 0.54) | [03](docs/03_relative_vs_absolute.md) |
-| With thinking mode on? | When a chain finishes it is almost always right, but on relative questions it rarely finishes within 6k tokens (image+text diagram-only: 0/256 finished); text makes it think longer | [04](docs/04_reasoning_v2.md) |
+| With thinking mode on — when does text / image help? | Image helps only without text (diagram-only 0.68 vs 0.47 text-only; absolute 1.00). Adding text **hurts** picture-decided facts (diagram-only −0.15, absolute −0.09): the model reasons on an assumed triangle and gives the same answer for both drawings 81 % of the time. Text alone is best for text-fixed facts (0.90); adding the image does not help | [04](docs/04_reasoning_v2.md) |
 
 ## Documentation
 
@@ -54,6 +54,5 @@ Large artefacts (datasets ~120 MB, hidden-state features ~35 GB) are not in git;
 deterministic from the seeds in [docs/reproduce.md](docs/reproduce.md).
 
 ## Status (2026-12-12)
-Topics 1–2 complete for Qwen3.5-9B. Topic 3 (thinking mode on v2) is running; its doc has interim
-numbers. Not yet done: smaller Qwen3.5 sizes (4B/2B/0.8B), the "primitives early, relations late"
+Topics 1–3 complete for Qwen3.5-9B. Not yet done: smaller Qwen3.5 sizes (4B/2B/0.8B), the "primitives early, relations late"
 test, a working distance probe, and causal position-editing experiments.

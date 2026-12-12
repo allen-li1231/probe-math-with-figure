@@ -1,0 +1,17 @@
+cond,cls,readout,acc_direct,acc_think,n
+IT,abs,first_token,0.5234375,0.90625,128
+IT,rel_diag,first_token,0.5,0.53125,256
+IT,rel_fixed,first_token,0.53125,0.796875,128
+IT,abs,prefill,0.5625,0.90625,128
+IT,rel_diag,prefill,0.51953125,0.53125,256
+IT,rel_fixed,prefill,0.7109375,0.796875,128
+I,abs,first_token,0.90625,1.0,128
+I,rel_diag,first_token,0.51953125,0.68359375,256
+I,rel_fixed,first_token,0.734375,0.8203125,128
+I,abs,prefill,0.8359375,1.0,128
+I,rel_diag,prefill,0.53125,0.68359375,256
+I,rel_fixed,prefill,0.7890625,0.8203125,128
+T,rel_diag,first_token,0.5,0.46484375,256
+T,rel_fixed,first_token,0.640625,0.8984375,128
+T,rel_diag,prefill,0.5,0.46484375,256
+T,rel_fixed,prefill,0.734375,0.8984375,128

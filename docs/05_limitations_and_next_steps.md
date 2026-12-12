@@ -6,8 +6,9 @@
   for this phase.
 - **"Not used / not computed" means "not linearly decodable at the decision token".** A nonlinear probe
   on the final-token state has not been run.
-- **Direct answers vs reasoning.** Most "at chance" statements concern direct answers. With reasoning
-  the model can do much better (v1: 0.85); v2 reasoning results are in [04](04_reasoning_v2.md).
+- **Direct answers vs reasoning.** Most "at chance" statements in topic 2 concern direct answers. With
+  thinking the model does better wherever the sufficient modality is alone ([04](04_reasoning_v2.md)),
+  but most relative chains were budget-forced at 6,144 tokens; a larger budget is untested.
 - **Synthetic, clean diagrams.** Black-on-white renders with one font; no textbook clutter, no
   not-to-scale figures.
 - **C4 (primitives early, relations late) is untested**; the image-token features under each point are
@@ -22,6 +23,8 @@
   4,096: 43 %); v2 thinking at 6,144 leaves most relative chains unfinished, handled by budget forcing.
 
 ## Next steps
+0. **Larger thinking budget** (e.g. 16k) on the image-only and image+text diagram-only items to see
+   whether naturally finished accuracy (0.88 image-only) holds at scale.
 1. **Size sweep** on Qwen3.5-4B / 2B / 0.8B with the cheap point-level probes (P1, blank patch,
    composition) and question probes.
 2. **Causal position editing**: shift a point's decoded position along the P1 direction at its name
