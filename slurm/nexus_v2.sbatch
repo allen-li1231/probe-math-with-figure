@@ -43,6 +43,10 @@ case $STEP in
   think)
     $PY scripts/generate_v2.py --data data/v2 --model "$MODEL" --out "feats/${TAG}_v2_think" \
         --shard "${SHARD:?}" --nshards "${NSHARDS:-4}" --bs "${GEN_BS:-8}" --max-new "${GEN_MAX:-6144}" ;;
+  force)
+    $PY scripts/force_answer_v2.py --data data/v2 --model "$MODEL" --gen "feats/${TAG}_v2_think" --bs 2
+    $PY scripts/analyze_think_v2.py --gen "feats/${TAG}_v2_think" --direct "$OUT" --prefill "${OUT}_prefill" \
+        --out "results/${TAG}_v2_think" ;;
   probe)
     $PY scripts/probe_v2.py --data data/v2 --feats "$OUT" --prefill-feats "${OUT}_prefill" \
         --out "results/${TAG}_v2${OUT_SUFFIX:-}" --parts ${PARTS:-points dist query} ;;
