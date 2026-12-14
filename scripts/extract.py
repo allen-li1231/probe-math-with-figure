@@ -48,6 +48,23 @@ def build_messages(cond, fig, item):
     return [{"role": "user", "content": content}]
 
 
+def load_processor(model, template_model=None):
+    """AutoProcessor with left padding. If TEMPLATE_MODEL (env) or template_model is given, or the
+    model ships no chat template (e.g. a base checkpoint), copy the chat template from that model so
+    base and instruct runs see byte-identical prompts."""
+    proc = AutoProcessor.from_pretrained(model)
+    tmpl = template_model or os.environ.get("TEMPLATE_MODEL")
+    if tmpl:
+        src = AutoProcessor.from_pretrained(tmpl)
+        proc.chat_template = src.chat_template
+        proc.tokenizer.chat_template = src.tokenizer.chat_template
+        print(f"chat template copied from {tmpl}", flush=True)
+    elif getattr(proc, "chat_template", None) is None:
+        raise ValueError(f"{model} has no chat template; set TEMPLATE_MODEL")
+    proc.tokenizer.padding_side = "left"
+    return proc
+
+
 def yes_no_ids(tok):
     def ids(words):
         out = set()
@@ -89,8 +106,7 @@ def main():
         figs = {k: v for k, v in figs.items() if k <= items[-1]["fig_id"]}
     N = len(items)
 
-    proc = AutoProcessor.from_pretrained(args.model)
-    proc.tokenizer.padding_side = "left"
+    proc = load_processor(args.model)
     torch.manual_seed(0)
     if args.random_init:
         cfg = AutoConfig.from_pretrained(args.model)

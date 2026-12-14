@@ -1,7 +1,8 @@
 # Limitations, known failures, next steps
 
 ## What is *not* established
-- **One model, one prompt format.** Everything is Qwen3.5-9B with a single Yes/No prompt. Smaller
+- **One model family, one prompt format.** Everything is Qwen3.5-9B (instruct, plus the base checkpoint
+  for topic 2 in [06](06_base_vs_instruct.md)) with a single Yes/No prompt. Smaller
   same-architecture models (4B / 2B / 0.8B) are the planned size sweep; larger models were ruled out
   for this phase.
 - **"Not used / not computed" means "not linearly decodable at the decision token".** A nonlinear probe

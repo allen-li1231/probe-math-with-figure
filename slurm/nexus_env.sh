@@ -10,5 +10,5 @@ export UV_PYTHON_INSTALL_DIR=$P/.uvpython
 export PATH=$P/tools/bin:$PATH
 export PYTHONPATH=$P/tools:${PYTHONPATH:-}
 export PY=$VENV/bin/python
-export MODEL=Qwen/Qwen3.5-9B
+export MODEL=${MODEL:-Qwen/Qwen3.5-9B}   # override per job, e.g. MODEL=Qwen/Qwen3.5-9B-Base TAG=qwen35_9b_base
 export TOKENIZERS_PARALLELISM=false

@@ -38,6 +38,11 @@ Curated copies of small outputs (Qwen3.5-9B). Large features stay on the cluster
 | `strategy_tags.csv` | tag frequency and accuracy with/without each tag |
 | `gen_final.jsonl.gz` | all 1,408 generations: thinking text, natural answer, forced answer/margin |
 
+## 04_base_v2 — topic 4, Qwen3.5-9B-Base ([doc](../docs/06_base_vs_instruct.md))
+Same files and formats as `02_v2_questions/` + `02_v2_points/` (`query.csv`, `points.csv`, `compose.csv`,
+`blank_patch.csv`, `behaviour_by_type.csv`, `summary.json`), produced with identical prompts
+(instruct chat template copied).
+
 ## superseded
 Outputs kept for transparency, **not** used for conclusions: first v2 point-probe run (meaningless R²
 for zero-variance targets) and both distance-probe (P3) runs (overfit).

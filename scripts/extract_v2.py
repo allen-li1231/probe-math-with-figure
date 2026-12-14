@@ -25,7 +25,7 @@ from PIL import Image
 from transformers import AutoConfig, AutoModelForImageTextToText, AutoProcessor
 
 sys.path.insert(0, os.path.dirname(__file__))
-from extract import IMG_ONLY_DESC, POINT_ORDER, PROMPT, open_mm, yes_no_ids  # noqa: E402
+from extract import IMG_ONLY_DESC, POINT_ORDER, PROMPT, load_processor, open_mm, yes_no_ids  # noqa: E402
 
 
 def load_jsonl(p):
@@ -59,8 +59,7 @@ def main():
             items = items[: args.limit]
     R = {r["render_id"]: r for r in load_jsonl(os.path.join(args.data, "renders.jsonl"))}
 
-    proc = AutoProcessor.from_pretrained(args.model)
-    proc.tokenizer.padding_side = "left"
+    proc = load_processor(args.model)
     tok = proc.tokenizer
     torch.manual_seed(0)
     if args.random_init:

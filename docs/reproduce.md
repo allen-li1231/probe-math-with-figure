@@ -45,6 +45,17 @@ for s in 0 1 2 3; do STEP=think SHARD=$s NSHARDS=4 sbatch --gres=gpu:rtxa5000:1 
 STEP=force sbatch --gres=gpu:rtxa5000:1 --mem=32G -t 06:00:00 --dependency=afterok:<4 shard ids> slurm/nexus_v2.sbatch
 ```
 
+## 6. Topic 4 — base model on the topic-2 experiments
+```bash
+# login node: download weights
+$PY -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen3.5-9B-Base')"
+export MODEL=Qwen/Qwen3.5-9B-Base TAG=qwen35_9b_base TEMPLATE_MODEL=Qwen/Qwen3.5-9B   # identical prompts
+A=$(STEP=extract sbatch --parsable --qos=medium --gres=gpu:rtxa5000:2 -c 8 --mem=64G slurm/nexus_v2.sbatch)
+B=$(STEP=prefill sbatch --parsable --gres=gpu:rtxa5000:1 slurm/nexus_v2.sbatch)
+STEP=probe PARTS="points compose query" sbatch --gres=gpu:rtxa5000:1 --mem=32G --dependency=afterok:$A:$B slurm/nexus_v2.sbatch
+STEP=blank sbatch --gres=gpu:rtxa5000:1 --mem=32G -t 04:00:00 --dependency=afterok:$A:$B slurm/nexus_v2.sbatch
+```
+
 ## Mapping cluster outputs to `results/`
 | Cluster path | Repo folder |
 |---|---|
@@ -52,3 +63,4 @@ STEP=force sbatch --gres=gpu:rtxa5000:1 --mem=32G -t 06:00:00 --dependency=after
 | `results/qwen35_9b_v2/{query.csv,summary.json}` | `results/02_v2_questions/` |
 | `results/qwen35_9b_v2_fix/` | `results/02_v2_points/` |
 | `results/qwen35_9b_v2_think/` (+ `feats/qwen35_9b_v2_think/gen_final.jsonl`) | `results/03_v2_reasoning/` |
+| `results/qwen35_9b_base_v2/` + `results/qwen35_9b_base_v2_fix/{blank_patch,behaviour_by_type}.csv` | `results/04_base_v2/` |

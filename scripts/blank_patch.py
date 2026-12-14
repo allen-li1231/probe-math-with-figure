@@ -26,6 +26,7 @@ from transformers import AutoModelForImageTextToText, AutoProcessor
 
 sys.path.insert(0, os.path.dirname(__file__))
 from probe_v2 import r2, ridge_cv_predict  # noqa: E402
+from extract import load_processor  # noqa: E402
 
 
 def main():
@@ -40,8 +41,7 @@ def main():
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     renders = [json.loads(l) for l in open(os.path.join(args.data, "renders.jsonl"))][: args.n]
-    proc = AutoProcessor.from_pretrained(args.model)
-    proc.tokenizer.padding_side = "left"
+    proc = load_processor(args.model)
     model = AutoModelForImageTextToText.from_pretrained(
         args.model, dtype=torch.bfloat16, device_map="cuda", use_kernels=False).eval()
     L = model.config.text_config.num_hidden_layers

@@ -3,7 +3,7 @@
 Interpretability of a vision-language model (VLM) solving **coordinate-free (synthetic) Euclidean
 geometry** problems: what does the model represent about points, lines and their relations, where,
 and does it use it? Main model: **Qwen3.5-9B** (`Qwen3_5ForConditionalGeneration`, native vision
-encoder). All data is synthetic, so every probe target has exact ground truth.
+encoder); its base checkpoint **Qwen3.5-9B-Base** for comparison. All data is synthetic, so every probe target has exact ground truth.
 
 ## Headline findings (Qwen3.5-9B)
 
@@ -16,6 +16,7 @@ encoder). All data is synthetic, so every probe target has exact ground truth.
 | Does it know *where* points are drawn (absolute)? | Yes — image position is in the vision encoder's added 2D position embedding (readable even from **blank** patches, R² 0.93), and each point's **name in the text** is bound to its drawn position (R² 0.85, follows the picture) | [03](docs/03_relative_vs_absolute.md) |
 | Does it know relative geometry only the picture decides (longer / same side / acute)? | No when answering directly: final-token probe at chance with text present (0.54), answers at chance by type — although the relation is computable from the model's own decoded positions (0.92). Adding text **suppresses** picture use (0.64 → 0.54) | [03](docs/03_relative_vs_absolute.md) |
 | With thinking mode on — when does text / image help? | Image helps only without text (diagram-only 0.68 vs 0.47 text-only; absolute 1.00). Adding text **hurts** picture-decided facts (diagram-only −0.15, absolute −0.09): the model reasons on an assumed triangle and gives the same answer for both drawings 81 % of the time. Text alone is best for text-fixed facts (0.90); adding the image does not help | [04](docs/04_reasoning_v2.md) |
+| Does instruction tuning cause any of this? | No — **Qwen3.5-9B-Base** (identical inputs) shows every pattern: name→position grounding (R² 0.83), picture-only relations at chance with text (0.52), text suppressing the picture, Yes bias. Instruction tuning adds only +0.01–0.05 decodability | [06](docs/06_base_vs_instruct.md) |
 
 ## Documentation
 
@@ -27,6 +28,7 @@ encoder). All data is synthetic, so every probe target has exact ground truth.
 | [docs/03_relative_vs_absolute.md](docs/03_relative_vs_absolute.md) | Topic 2 — absolute vs relative, text-fixed vs diagram-only understanding (dataset v2) |
 | [docs/04_reasoning_v2.md](docs/04_reasoning_v2.md) | Topic 3 — reasoning (thinking mode): when do text and image help? |
 | [docs/05_limitations_and_next_steps.md](docs/05_limitations_and_next_steps.md) | What is not established, known failures, next experiments |
+| [docs/06_base_vs_instruct.md](docs/06_base_vs_instruct.md) | Topic 4 — base vs instruct checkpoint on the topic-2 experiments |
 | [docs/reproduce.md](docs/reproduce.md) | Exact commands to regenerate data, features and results |
 | [docs/plan_phase1.md](docs/plan_phase1.md) | The original phase-1 plan (kept for the record) |
 | [results/README.md](results/README.md) | Index of result files |
@@ -54,5 +56,5 @@ Large artefacts (datasets ~120 MB, hidden-state features ~35 GB) are not in git;
 deterministic from the seeds in [docs/reproduce.md](docs/reproduce.md).
 
 ## Status (2026-12-12)
-Topics 1–3 complete for Qwen3.5-9B. Not yet done: smaller Qwen3.5 sizes (4B/2B/0.8B), the "primitives early, relations late"
+Topics 1–3 complete for Qwen3.5-9B; topic 4 (Qwen3.5-9B-Base on the topic-2 experiments) complete. Not yet done: smaller Qwen3.5 sizes (4B/2B/0.8B), the "primitives early, relations late"
 test, a working distance probe, and causal position-editing experiments.
