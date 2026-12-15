@@ -72,7 +72,12 @@ Text suppression of the picture is present in both and *larger* in base for abso
   between best (forced 0.82, AUC 0.86); inside partly (AUC 0.68).
 
 ## Conclusion
-Every qualitative finding of topic 2 is **already present in the base model**: point names bound to
+Scope: this compares representations (probes) and **direct answers only** — no reasoning. The topic-3
+reasoning findings (text hurting picture-decided facts under thinking mode) are measured on the instruct
+model only; testing them on the base model would need a different protocol (e.g. a step-by-step
+completion prompt).
+
+Within that scope, every qualitative finding of topic 2 is **already present in the base model**: point names bound to
 image positions from early layers, no shape-level frame, picture-only relative facts at chance at the
 decision token although computable from decoded positions, text suppressing picture use, and a
 Yes-biased direct answer with image+text. Instruction tuning gives small, consistent gains in what is
